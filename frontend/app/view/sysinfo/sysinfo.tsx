@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { globalStore } from "@/app/store/jotaiStore";
+import { t } from "@/app/i18n/i18n-store";
 import { makeORef } from "@/app/store/wos";
 import * as util from "@/util/util";
 import * as Plot from "@observablehq/plot";
@@ -308,7 +309,7 @@ class SysinfoViewModel implements ViewModel {
         }
 
         fullMenu.push({
-            label: "Plot Type",
+            label: t("ui.plotType"),
             submenu: submenu,
         });
         fullMenu.push({ type: "separator" });
@@ -501,7 +502,7 @@ function SingleLinePlot({
         axis: !sparkline,
         x: {
             grid: true,
-            label: "time",
+            label: t("ui.time"),
             tickFormat: (d) => `${dayjs.unix(d / 1000).format("HH:mm:ss")}`,
             domain: [minX, maxX],
         },

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { autoUpdate, FloatingPortal, Middleware, offset, useFloating } from "@floating-ui/react";
+import { t } from "@/app/i18n/i18n-store";
 import clsx from "clsx";
 import { atom, useAtom, WritableAtom } from "jotai";
 import { memo, useCallback, useEffect, useMemo, useRef } from "react";
@@ -160,7 +161,7 @@ const SearchComponent = ({
                     <div className="search-container" style={{ ...floatingStyles }} ref={refs.setFloating}>
                         <Input
                             ref={inputRef}
-                            placeholder="Search"
+                            placeholder={t("common.search")}
                             value={search}
                             onChange={setSearch}
                             onKeyDown={onKeyDown}
@@ -169,7 +170,7 @@ const SearchComponent = ({
                         <div
                             className={clsx("search-results", { hidden: numResults === 0 })}
                             aria-live="polite"
-                            aria-label="Search Results"
+                            aria-label={t("common.searchResults")}
                         >
                             {index + 1}/{numResults}
                         </div>

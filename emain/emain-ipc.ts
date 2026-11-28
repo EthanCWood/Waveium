@@ -8,6 +8,7 @@ import * as child_process from "node:child_process";
 import * as path from "path";
 import { PNG } from "pngjs";
 import { Readable } from "stream";
+import { t } from "../frontend/app/i18n/i18n-store";
 import { RpcApi } from "../frontend/app/store/wshclientapi";
 import { getWebServerEndpoint } from "../frontend/util/endpoints";
 import * as keyutil from "../frontend/util/keyutil";
@@ -215,7 +216,7 @@ export function initIpcHandlers() {
         }
         menu.append(
             new electron.MenuItem({
-                label: "Save Image",
+                label: t("contextMenu.saveImage"),
                 click: () => {
                     const resultP = getUrlInSession(event.sender.session, payload.src);
                     resultP

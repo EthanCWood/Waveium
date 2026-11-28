@@ -1,6 +1,7 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { t } from "@/app/i18n/i18n-store";
 import { getApi, globalStore, WOS } from "@/app/store/global";
 import { waveEventSubscribeSingle } from "@/app/store/wps";
 import { RpcApi } from "@/app/store/wshclientapi";
@@ -199,15 +200,15 @@ class TsunamiViewModel extends WebViewModel {
         // Add tsunami-specific menu items at the beginning
         const tsunamiItems: ContextMenuItem[] = [
             {
-                label: "Stop WaveApp",
+                label: t("tsunami.stop"),
                 click: () => this.destroyController(),
             },
             {
-                label: "Restart WaveApp",
+                label: t("tsunami.restart"),
                 click: () => this.restartController(),
             },
             {
-                label: "Restart WaveApp and Force Rebuild",
+                label: t("tsunami.restartForce"),
                 click: () => this.restartAndForceRebuild(),
             },
             {
@@ -218,7 +219,7 @@ class TsunamiViewModel extends WebViewModel {
         if (showRemixOption) {
             tsunamiItems.push(
                 {
-                    label: "Remix WaveApp in Builder",
+                    label: t("tsunami.remix"),
                     click: () => this.remixInBuilder(),
                 },
                 {

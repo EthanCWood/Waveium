@@ -96,6 +96,9 @@ func (tdata *TelemetryData) Scan(val interface{}) error {
 }
 
 func IsTelemetryEnabled() bool {
+	if wavebase.ForkDisableTelemetry {
+		return false
+	}
 	settings := wconfig.GetWatcher().GetFullConfig()
 	return settings.Settings.TelemetryEnabled
 }
@@ -112,6 +115,9 @@ func AutoUpdateChannel() string {
 
 // Wraps UpdateCurrentActivity, spawns goroutine, and logs errors
 func GoUpdateActivityWrap(update wshrpc.ActivityUpdate, debugStr string) {
+	if wavebase.ForkDisableTelemetry {
+		return
+	}
 	go func() {
 		defer func() {
 			panichandler.PanicHandlerNoTelemetry("GoUpdateActivityWrap", recover())
@@ -271,6 +277,10 @@ func GoRecordTEventWrap(tevent *telemetrydata.TEvent) {
 }
 
 func RecordTEvent(ctx context.Context, tevent *telemetrydata.TEvent) error {
+	if wavebase.ForkDisableTelemetry {
+		// telemetry is fully disabled in this build: nothing is recorded locally either
+		return nil
+	}
 	if tevent == nil {
 		return nil
 	}
@@ -345,6 +355,9 @@ func MarkTEventsAsUploaded(ctx context.Context, events []*telemetrydata.TEvent) 
 }
 
 func UpdateActivity(ctx context.Context, update wshrpc.ActivityUpdate) error {
+	if wavebase.ForkDisableTelemetry {
+		return nil
+	}
 	now := time.Now()
 	dayStr := daystr.GetCurDayStr()
 	txErr := wstore.WithTx(ctx, func(tx *wstore.TxWrap) error {

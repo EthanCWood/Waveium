@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { type Placement } from "@floating-ui/react";
+import { t } from "@/app/i18n/i18n-store";
 import clsx from "clsx";
 import { memo, useState } from "react";
 import { Button } from "./button";
@@ -243,7 +244,7 @@ const EmojiPalette = memo(({ className, placement, onSelect }: EmojiPaletteProps
                         <InputLeftElement>
                             <i className="fa-sharp fa-solid fa-magnifying-glass"></i>
                         </InputLeftElement>
-                        <Input placeholder="Search emojis..." value={searchTerm} onChange={handleSearchChange} />
+                        <Input placeholder={t("common.searchEmojis")} value={searchTerm} onChange={handleSearchChange} />
                     </InputGroup>
                     <div className="emoji-grid">
                         {filteredEmojis.length > 0 ? (

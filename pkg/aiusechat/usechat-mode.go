@@ -11,6 +11,7 @@ import (
 
 	"github.com/wavetermdev/waveterm/pkg/aiusechat/aiutil"
 	"github.com/wavetermdev/waveterm/pkg/aiusechat/uctypes"
+	"github.com/wavetermdev/waveterm/pkg/wavebase"
 	"github.com/wavetermdev/waveterm/pkg/wconfig"
 	"github.com/wavetermdev/waveterm/pkg/wps"
 )
@@ -38,12 +39,28 @@ const (
 	GoogleAIAPITokenSecretName    = "GOOGLE_AI_KEY"
 )
 
+// errCloudAIDisabled is returned whenever a mode would route through the Wave cloud service.
+// This fork only supports user-configured providers (BYOK / local models).
+var errCloudAIDisabled = fmt.Errorf("Wave cloud AI is disabled in this build; configure your own API in waveai.json (ai:provider / ai:endpoint / ai:apitokensecretname)")
+
+func isCloudAIMode(config *wconfig.AIModeConfigType) bool {
+	return config != nil && (config.Provider == uctypes.AIProvider_Wave || config.WaveAICloud)
+}
+
 func resolveAIMode(requestedMode string, premium bool) (string, *wconfig.AIModeConfigType, error) {
 	mode := requestedMode
 
 	config, err := getAIModeConfig(mode)
 	if err != nil {
 		return "", nil, err
+	}
+
+	if wavebase.ForkDisableWaveCloudAI {
+		// no premium downgrade to the cloud "quick" mode, and no cloud modes at all
+		if isCloudAIMode(config) {
+			return "", nil, errCloudAIDisabled
+		}
+		return mode, config, nil
 	}
 
 	if config.WaveAICloud && !premium {
@@ -292,6 +309,9 @@ func getAIModeConfig(aiMode string) (*wconfig.AIModeConfigType, error) {
 	}
 
 	applyProviderDefaults(&config)
+	if wavebase.ForkDisableWaveCloudAI && isCloudAIMode(&config) {
+		return nil, errCloudAIDisabled
+	}
 	return &config, nil
 }
 

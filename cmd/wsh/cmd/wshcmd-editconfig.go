@@ -17,7 +17,7 @@ var editConfigMagnified bool
 var editConfigCmd = &cobra.Command{
 	Use:     "editconfig [configfile]",
 	Short:   "edit Wave configuration files",
-	Long:    "Edit Wave configuration files. Defaults to settings.json if no file specified. Common files: settings.json, presets.json, widgets.json",
+	Long:    "Edit Wave configuration files. Defaults to settings.json if no file specified. Common files: settings.json, waveai.json, widgets.json, connections.json",
 	Args:    cobra.MaximumNArgs(1),
 	RunE:    editConfigRun,
 	PreRunE: preRunSetupRpcClient,

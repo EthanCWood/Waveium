@@ -50,6 +50,18 @@
             "left"
           ]
         },
+        "app:language": {
+          "type": "string",
+          "enum": [
+            "system",
+            "en-US",
+            "zh-CN",
+            "zh-TW",
+            "ja-JP",
+            "ko-KR"
+          ],
+          "description": "Display language for the Wave interface ('system' follows the OS language)"
+        },
         "feature:waveappbuilder": {
           "type": "boolean"
         },
@@ -172,6 +184,15 @@
           "type": "boolean"
         },
         "term:trimtrailingwhitespace": {
+          "type": "boolean"
+        },
+        "term:autolog": {
+          "type": "boolean"
+        },
+        "term:autologpath": {
+          "type": "string"
+        },
+        "term:autolograw": {
           "type": "boolean"
         },
         "editor:minimapenabled": {

@@ -201,9 +201,6 @@ func EnsureWaveConfigDir() error {
 	return CacheEnsureDir(GetWaveConfigDir(), "waveconfig", 0700, "wave config directory")
 }
 
-func EnsureWavePresetsDir() error {
-	return CacheEnsureDir(filepath.Join(GetWaveConfigDir(), "presets"), "wavepresets", 0700, "wave presets directory")
-}
 
 func resolveWaveCachesDir() string {
 	var cacheDir string

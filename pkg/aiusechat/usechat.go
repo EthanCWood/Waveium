@@ -83,6 +83,9 @@ func getWaveAISettings(premium bool, builderMode bool, rtInfo waveobj.ObjRTInfo,
 	if err != nil {
 		return nil, err
 	}
+	if wavebase.ForkDisableWaveCloudAI && isCloudAIMode(config) {
+		return nil, errCloudAIDisabled
+	}
 	if config.WaveAICloud && !telemetry.IsTelemetryEnabled() {
 		return nil, fmt.Errorf("Wave AI cloud modes require telemetry to be enabled")
 	}
@@ -143,6 +146,10 @@ func shouldUseChatCompletionsAPI(model string) bool {
 }
 
 func shouldUsePremium() bool {
+	if wavebase.ForkDisableWaveCloudAI {
+		// premium tiers are a Wave cloud concept; this fork never uses them
+		return false
+	}
 	info := GetGlobalRateLimit()
 	if info == nil || info.Unknown {
 		return true

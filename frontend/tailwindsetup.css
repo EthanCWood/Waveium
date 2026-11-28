@@ -125,3 +125,27 @@ svg [aria-label="tip"] g path {
         opacity: 0;
     }
 }
+
+
+/* Native <select> (language picker): keep the closed control and the popup on the app palette.
+   Without color-scheme the OS renders white options with white text on dark themes. */
+.wave-language-select {
+    color-scheme: dark;
+    -webkit-appearance: none;
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, var(--color-muted-foreground) 50%),
+        linear-gradient(135deg, var(--color-muted-foreground) 50%, transparent 50%);
+    background-position:
+        calc(100% - 14px) calc(50% + 1px),
+        calc(100% - 9px) calc(50% + 1px);
+    background-size:
+        5px 5px,
+        5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 26px;
+}
+
+.wave-language-select option {
+    background-color: var(--color-background);
+    color: var(--color-primary);
+}

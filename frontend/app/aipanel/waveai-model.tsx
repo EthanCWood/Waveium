@@ -17,6 +17,8 @@ import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { WorkspaceLayoutModel } from "@/app/workspace/workspace-layout-model";
 import { BuilderFocusManager } from "@/builder/store/builder-focusmanager";
 import { getWebServerEndpoint } from "@/util/endpoints";
+import { isCloudAIModeConfig } from "./ai-utils";
+import { ForkDisableWaveCloudAI } from "@/util/forkflags";
 import { base64ToArrayBuffer } from "@/util/util";
 import { ChatStatus } from "ai";
 import * as jotai from "jotai";
@@ -108,6 +110,10 @@ export class WaveAIModel {
         }
 
         this.hasPremiumAtom = jotai.atom((get) => {
+            if (ForkDisableWaveCloudAI) {
+                // premium tiers are a Wave cloud concept and do not exist in this build
+                return false;
+            }
             const rateLimitInfo = get(atoms.waveAIRateLimitInfoAtom);
             return !rateLimitInfo || rateLimitInfo.unknown || rateLimitInfo.preq > 0;
         });
@@ -141,11 +147,22 @@ export class WaveAIModel {
         });
 
         this.defaultModeAtom = jotai.atom((get) => {
+            const aiModeConfigs = get(this.aiModeConfigs);
+            if (ForkDisableWaveCloudAI) {
+                // BYOK-only: the only usable modes are user-configured, non-cloud modes
+                const isUsableMode = (candidate: string) =>
+                    candidate != null && aiModeConfigs?.[candidate] != null && !isCloudAIModeConfig(aiModeConfigs[candidate]);
+                const configuredMode = get(getSettingsKeyAtom("waveai:defaultmode"));
+                if (isUsableMode(configuredMode)) {
+                    return configuredMode;
+                }
+                const firstUsable = Object.keys(aiModeConfigs ?? {}).find((candidate) => isUsableMode(candidate));
+                return firstUsable ?? "unknown";
+            }
             const telemetryEnabled = get(getSettingsKeyAtom("telemetry:enabled")) ?? false;
             if (this.inBuilder) {
                 return telemetryEnabled ? "waveaibuilder@default" : "invalid";
             }
-            const aiModeConfigs = get(this.aiModeConfigs);
             if (!telemetryEnabled) {
                 let mode = get(getSettingsKeyAtom("waveai:defaultmode"));
                 if (mode == null || mode.startsWith("waveai@")) {
@@ -419,6 +436,12 @@ export class WaveAIModel {
     }
 
     isValidMode(mode: string): boolean {
+        if (ForkDisableWaveCloudAI) {
+            // BYOK-only: a mode is valid when it exists and is not a cloud mode
+            const modeConfigs = globalStore.get(this.aiModeConfigs);
+            const config = modeConfigs?.[mode];
+            return config != null && !isCloudAIModeConfig(config);
+        }
         const telemetryEnabled = globalStore.get(getSettingsKeyAtom("telemetry:enabled")) ?? false;
         if (mode.startsWith("waveai@") && !telemetryEnabled) {
             return false;

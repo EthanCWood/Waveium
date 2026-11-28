@@ -1,6 +1,7 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { I18nProvider } from "@/app/i18n/i18n";
 import { ModalsRenderer } from "@/app/modals/modalsrenderer";
 import { globalStore } from "@/app/store/jotaiStore";
 import { WaveEnvContext } from "@/app/waveenv/waveenv";
@@ -69,9 +70,11 @@ export function BuilderApp({ initOpts, onFirstRender }: BuilderAppProps) {
 
     return (
         <Provider store={globalStore}>
-            <WaveEnvContext.Provider value={waveEnvRef.current}>
-                <BuilderAppInner />
-            </WaveEnvContext.Provider>
+            <I18nProvider>
+                <WaveEnvContext.Provider value={waveEnvRef.current}>
+                    <BuilderAppInner />
+                </WaveEnvContext.Provider>
+            </I18nProvider>
         </Provider>
     );
 }

@@ -349,7 +349,45 @@ func GetLocalWshBinaryPath(version string, goos string, goarch string) (string, 
 		return "", fmt.Errorf("unsupported wsh platform: %s-%s", goos, goarch)
 	}
 	baseName := fmt.Sprintf("wsh-%s-%s.%s%s", version, goos, goarch, ext)
-	return filepath.Join(wavebase.GetWaveAppBinPath(), baseName), nil
+	binDir := wavebase.GetWaveAppBinPath()
+	fullPath := filepath.Join(binDir, baseName)
+	if _, err := os.Stat(fullPath); err == nil {
+		return fullPath, nil
+	}
+	// Dev builds run with WaveVersion "0.0.0" but ship real wsh binaries for the released
+	// version, so the exact-version name does not exist. Fall back to any wsh binary built for
+	// this platform instead of disabling shell integration entirely.
+	if alt := findAnyWshBinary(binDir, goos, goarch, ext); alt != "" {
+		log.Printf("wsh binary %q not found, falling back to %q\n", fullPath, alt)
+		return alt, nil
+	}
+	return fullPath, nil
+}
+
+// findAnyWshBinary looks for wsh-<version>-<goos>.<goarch><ext> in dir and returns the newest one.
+func findAnyWshBinary(dir string, goos string, goarch string, ext string) string {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return ""
+	}
+	suffix := fmt.Sprintf("-%s.%s%s", goos, goarch, ext)
+	best := ""
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasPrefix(name, "wsh-") || !strings.HasSuffix(name, suffix) {
+			continue
+		}
+		if best == "" || name > best {
+			best = name
+		}
+	}
+	if best == "" {
+		return ""
+	}
+	return filepath.Join(dir, best)
 }
 
 // absWshBinDir must be an absolute, expanded path (no ~ or $HOME, etc.)

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BlockNodeModel } from "@/app/block/blocktypes";
+import { t } from "@/app/i18n/i18n-store";
 import { Search, useSearch } from "@/app/element/search";
 import { globalStore } from "@/app/store/jotaiStore";
 import { getSimpleControlShiftAtom } from "@/app/store/keymodel";
@@ -24,6 +25,7 @@ import { Atom, PrimitiveAtom, atom, useAtomValue, useSetAtom } from "jotai";
 import { Fragment, createRef, memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import "./webview.scss";
 import type { WebViewEnv } from "./webviewenv";
+import { localizeWidgetLabel } from "@/app/workspace/widgetlabels";
 
 // User agent strings for mobile emulation
 const USER_AGENT_IPHONE =
@@ -432,10 +434,21 @@ export class WebViewModel implements ViewModel {
         const defaultSearchAtom = this.env.getSettingsKeyAtom("web:defaultsearch");
         const searchTemplate = globalStore.get(defaultSearchAtom);
         const nextUrl = this.ensureUrlScheme(newUrl, searchTemplate);
-        console.log("webview loadUrl", reason, nextUrl, "cur=", this.webviewRef.current.getURL());
-        if (!this.webviewRef.current) {
+        if (newUrl == null || newUrl == "") {
             return;
         }
+        if (!this.webviewRef.current) {
+            // no webview mounted (empty-url placeholder): persist to block meta so the webview mounts and navigates
+            fireAndForget(() =>
+                this.env.rpc.SetMetaCommand(TabRpcClient, {
+                    oref: makeORef("block", this.blockId),
+                    meta: { url: nextUrl },
+                })
+            );
+            globalStore.set(this.url, nextUrl);
+            return;
+        }
+        console.log("webview loadUrl", reason, nextUrl, "cur=", this.webviewRef.current.getURL());
         if (this.webviewRef.current.getURL() != nextUrl) {
             fireAndForget(() => this.webviewRef.current.loadURL(nextUrl));
         }
@@ -485,6 +498,15 @@ export class WebViewModel implements ViewModel {
 
     setIsLoading(isLoading: boolean) {
         globalStore.set(this.isLoading, isLoading);
+    }
+
+    // isDevToolsOpened() throws unless the webview is attached to the DOM and dom-ready has fired
+    isDevToolsOpenSafe(): boolean {
+        try {
+            return this.webviewRef.current?.isDevToolsOpened() ?? false;
+        } catch {
+            return false;
+        }
     }
 
     async setHomepageUrl(url: string, scope: "global" | "block") {
@@ -645,7 +667,7 @@ export class WebViewModel implements ViewModel {
         const curUserAgentType = globalStore.get(this.userAgentType) || "default";
         const userAgentSubMenu: ContextMenuItem[] = [
             {
-                label: "Default",
+                label: t("common.default"),
                 type: "checkbox",
                 click: () => {
                     fireAndForget(() => {
@@ -658,7 +680,7 @@ export class WebViewModel implements ViewModel {
                 checked: curUserAgentType === "default" || curUserAgentType === "",
             },
             {
-                label: "Mobile: iPhone",
+                label: t("web.mobileIPhone"),
                 type: "checkbox",
                 click: () => {
                     fireAndForget(() => {
@@ -671,7 +693,7 @@ export class WebViewModel implements ViewModel {
                 checked: curUserAgentType === "mobile:iphone",
             },
             {
-                label: "Mobile: Android",
+                label: t("web.mobileAndroid"),
                 type: "checkbox",
                 click: () => {
                     fireAndForget(() => {
@@ -688,22 +710,22 @@ export class WebViewModel implements ViewModel {
         const isNavHidden = globalStore.get(this.hideNav);
         return [
             {
-                label: "Copy URL to Clipboard",
+                label: t("web.copyUrl"),
                 click: () => this.copyUrlToClipboard(),
             },
             {
-                label: "Set Block Homepage",
+                label: t("web.setBlockHomepage"),
                 click: () => fireAndForget(() => this.setHomepageUrl(this.getUrl(), "block")),
             },
             {
-                label: "Set Default Homepage",
+                label: t("web.setDefaultHomepage"),
                 click: () => fireAndForget(() => this.setHomepageUrl(this.getUrl(), "global")),
             },
             {
                 type: "separator",
             },
             {
-                label: "User Agent Type",
+                label: t("web.userAgentType"),
                 submenu: userAgentSubMenu,
             },
             {
@@ -720,17 +742,21 @@ export class WebViewModel implements ViewModel {
                     }),
             },
             {
-                label: "Set Zoom Factor",
+                label: t("ui.setZoomFactor"),
                 submenu: zoomSubMenu,
             },
             {
-                label: this.webviewRef.current?.isDevToolsOpened() ? "Close DevTools" : "Open DevTools",
+                label: this.isDevToolsOpenSafe() ? "Close DevTools" : "Open DevTools",
                 click: () => {
                     if (this.webviewRef.current) {
-                        if (this.webviewRef.current.isDevToolsOpened()) {
-                            this.webviewRef.current.closeDevTools();
-                        } else {
-                            this.webviewRef.current.openDevTools();
+                        try {
+                            if (this.webviewRef.current.isDevToolsOpened()) {
+                                this.webviewRef.current.closeDevTools();
+                            } else {
+                                this.webviewRef.current.openDevTools();
+                            }
+                        } catch {
+                            // the webview may not be attached to the DOM yet, cannot open/close devtools
                         }
                     }
                 },
@@ -739,11 +765,11 @@ export class WebViewModel implements ViewModel {
                 type: "separator",
             },
             {
-                label: "Clear History",
+                label: t("web.clearHistory"),
                 click: () => this.clearHistory(),
             },
             {
-                label: "Clear Cookies and Storage (All Web Widgets)",
+                label: t("web.clearCookies"),
                 click: () => fireAndForget(() => this.clearCookiesAndStorage()),
             },
         ];
@@ -954,8 +980,15 @@ const WebView = memo(({ model, onFailLoad, blockRef, initialSrc }: WebViewProps)
     useLayoutEffect(() => {
         return () => {
             const webview = model.webviewRef.current;
-            if (webview?.isDevToolsOpened()) {
-                webview.closeDevTools();
+            if (!webview) {
+                return;
+            }
+            try {
+                if (webview.isDevToolsOpened()) {
+                    webview.closeDevTools();
+                }
+            } catch {
+                // the webview may not be attached to the DOM (dom-ready not emitted yet), nothing to close
             }
         };
     }, []);
@@ -1103,6 +1136,19 @@ const WebView = memo(({ model, onFailLoad, blockRef, initialSrc }: WebViewProps)
             webview.removeEventListener("found-in-page", onFoundInPage);
         };
     }, []);
+
+    if (!metaUrl) {
+        // no url configured: don't mount the <webview> at all. an un-navigated webview never emits
+        // dom-ready, and every webview method call requires it first (electron throws otherwise)
+        return (
+            <div className="flex h-full w-full items-center justify-center bg-panel">
+                <div className="mx-6 flex max-w-[720px] flex-col gap-3 rounded-lg border border-dashed border-border bg-background px-6 py-5 shadow-sm">
+                    <div className="text-sm text-foreground">No URL configured</div>
+                    <div className="text-xs text-muted">Type a URL in the address bar above to start browsing.</div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <Fragment>

@@ -1,39 +1,63 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { t } from "@/app/i18n/i18n-store";
+import type { MessageKey } from "@/app/i18n/types";
 import { getOrefMetaKeyAtom, globalStore, recordTEvent } from "@/app/store/global";
 import { TabRpcClient } from "@/app/store/wshrpcutil";
 import { fireAndForget } from "@/util/util";
 import { makeORef } from "../store/wos";
 import type { TabEnv } from "./tab";
 
-const FlagColors: { label: string; value: string }[] = [
-    { label: "Green", value: "#58C142" },
-    { label: "Teal", value: "#00FFDB" },
-    { label: "Blue", value: "#429DFF" },
-    { label: "Purple", value: "#BF55EC" },
-    { label: "Red", value: "#FF453A" },
-    { label: "Orange", value: "#FF9500" },
-    { label: "Yellow", value: "#FFE900" },
+const FlagColors: { label: MessageKey; value: string }[] = [
+    { label: "tab.flag.green", value: "#58C142" },
+    { label: "tab.flag.teal", value: "#00FFDB" },
+    { label: "tab.flag.blue", value: "#429DFF" },
+    { label: "tab.flag.purple", value: "#BF55EC" },
+    { label: "tab.flag.red", value: "#FF453A" },
+    { label: "tab.flag.orange", value: "#FF9500" },
+    { label: "tab.flag.yellow", value: "#FFE900" },
 ];
+
+/** Radio menu that picks what a newly created tab starts with (app:defaultnewblock). */
+export function buildNewTabMenu(env: TabEnv): ContextMenuItem[] {
+    const current = globalStore.get(env.getSettingsKeyAtom("app:defaultnewblock")) ?? "term";
+    const options: { value: string; label: MessageKey }[] = [
+        { value: "term", label: "newTab.terminal" },
+        { value: "launcher", label: "newTab.launcher" },
+        { value: "blank", label: "newTab.blank" },
+    ];
+    return options.map((opt) => ({
+        label: t(opt.label),
+        type: "checkbox" as const,
+        checked: current === opt.value,
+        click: () =>
+            fireAndForget(() =>
+                env.rpc.SetConfigCommand(TabRpcClient, { "app:defaultnewblock": opt.value })
+            ),
+    }));
+}
 
 export function buildTabBarContextMenu(env: TabEnv): ContextMenuItem[] {
     const currentTabBar = globalStore.get(env.getSettingsKeyAtom("app:tabbar")) ?? "top";
     const tabBarSubmenu: ContextMenuItem[] = [
         {
-            label: "Top",
+            label: t("tab.menu.positionTop"),
             type: "checkbox",
             checked: currentTabBar === "top",
             click: () => fireAndForget(() => env.rpc.SetConfigCommand(TabRpcClient, { "app:tabbar": "top" })),
         },
         {
-            label: "Left",
+            label: t("tab.menu.positionLeft"),
             type: "checkbox",
             checked: currentTabBar === "left",
             click: () => fireAndForget(() => env.rpc.SetConfigCommand(TabRpcClient, { "app:tabbar": "left" })),
         },
     ];
-    return [{ label: "Tab Bar Position", type: "submenu", submenu: tabBarSubmenu }];
+    return [
+        { label: t("newTab.menuTitle"), type: "submenu", submenu: buildNewTabMenu(env) },
+        { label: t("tab.menu.tabBarPosition"), type: "submenu", submenu: tabBarSubmenu },
+    ];
 }
 
 export function buildTabContextMenu(
@@ -44,9 +68,9 @@ export function buildTabContextMenu(
 ): ContextMenuItem[] {
     const menu: ContextMenuItem[] = [];
     menu.push(
-        { label: "Rename Tab", click: () => renameRef.current?.() },
+        { label: t("tab.menu.rename"), click: () => renameRef.current?.() },
         {
-            label: "Copy TabId",
+            label: t("tab.menu.copyTabId"),
             click: () => fireAndForget(() => navigator.clipboard.writeText(id)),
         },
         { type: "separator" }
@@ -55,7 +79,7 @@ export function buildTabContextMenu(
     const currentFlagColor = globalStore.get(getOrefMetaKeyAtom(tabORef, "tab:flagcolor")) ?? null;
     const flagSubmenu: ContextMenuItem[] = [
         {
-            label: "None",
+            label: t("common.none"),
             type: "checkbox",
             checked: currentFlagColor == null,
             click: () =>
@@ -64,7 +88,7 @@ export function buildTabContextMenu(
                 ),
         },
         ...FlagColors.map((fc) => ({
-            label: fc.label,
+            label: t(fc.label),
             type: "checkbox" as const,
             checked: currentFlagColor === fc.value,
             click: () =>
@@ -73,7 +97,7 @@ export function buildTabContextMenu(
                 ),
         })),
     ];
-    menu.push({ label: "Flag Tab", type: "submenu", submenu: flagSubmenu }, { type: "separator" });
+    menu.push({ label: t("tab.menu.flagTab"), type: "submenu", submenu: flagSubmenu }, { type: "separator" });
     const fullConfig = globalStore.get(env.atoms.fullConfigAtom);
     const backgrounds = fullConfig?.backgrounds ?? {};
     const bgKeys = Object.keys(backgrounds).filter((k) => backgrounds[k] != null);
@@ -86,7 +110,7 @@ export function buildTabContextMenu(
         const submenu: ContextMenuItem[] = [];
         const oref = makeORef("tab", id);
         submenu.push({
-            label: "Default",
+            label: t("common.default"),
             click: () =>
                 fireAndForget(async () => {
                     await env.rpc.SetMetaCommand(TabRpcClient, {
@@ -112,9 +136,9 @@ export function buildTabContextMenu(
                     }),
             });
         }
-        menu.push({ label: "Backgrounds", type: "submenu", submenu }, { type: "separator" });
+        menu.push({ label: t("tab.menu.backgrounds"), type: "submenu", submenu }, { type: "separator" });
     }
     menu.push(...buildTabBarContextMenu(env), { type: "separator" });
-    menu.push({ label: "Close Tab", click: () => onClose(null) });
+    menu.push({ label: t("tab.menu.closeTab"), click: () => onClose(null) });
     return menu;
 }

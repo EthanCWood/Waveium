@@ -36,26 +36,6 @@ const AnySchema = `
 }
 `
 
-// old AI Widget presets (deprecated)
-type AiSettingsType struct {
-	AiClear         bool    `json:"ai:*,omitempty"`
-	AiPreset        string  `json:"ai:preset,omitempty"`
-	AiApiType       string  `json:"ai:apitype,omitempty"`
-	AiBaseURL       string  `json:"ai:baseurl,omitempty"`
-	AiApiToken      string  `json:"ai:apitoken,omitempty"`
-	AiName          string  `json:"ai:name,omitempty"`
-	AiModel         string  `json:"ai:model,omitempty"`
-	AiOrgID         string  `json:"ai:orgid,omitempty"`
-	AIApiVersion    string  `json:"ai:apiversion,omitempty"`
-	AiMaxTokens     float64 `json:"ai:maxtokens,omitempty"`
-	AiTimeoutMs     float64 `json:"ai:timeoutms,omitempty"`
-	AiProxyUrl      string  `json:"ai:proxyurl,omitempty"`
-	AiFontSize      float64 `json:"ai:fontsize,omitempty"`
-	AiFixedFontSize float64 `json:"ai:fixedfontsize,omitempty"`
-	DisplayName     string  `json:"display:name,omitempty"`
-	DisplayOrder    float64 `json:"display:order,omitempty"`
-}
-
 type SettingsType struct {
 	AppClear                      bool   `json:"app:*,omitempty"`
 	AppGlobalHotkey               string `json:"app:globalhotkey,omitempty"`
@@ -69,6 +49,7 @@ type SettingsType struct {
 	AppDisableCtrlShiftDisplay    bool   `json:"app:disablectrlshiftdisplay,omitempty"`
 	AppFocusFollowsCursor         string `json:"app:focusfollowscursor,omitempty" jsonschema:"enum=off,enum=on,enum=term"`
 	AppTabBar                     string `json:"app:tabbar,omitempty" jsonschema:"enum=top,enum=left"`
+	AppLanguage                   string `json:"app:language,omitempty" jsonschema:"enum=system,enum=en-US,enum=zh-CN,enum=zh-TW,enum=ja-JP,enum=ko-KR,description=Display language for the Wave interface ('system' follows the OS language)"`
 
 	FeatureWaveAppBuilder bool `json:"feature:waveappbuilder,omitempty"`
 
@@ -112,6 +93,9 @@ type SettingsType struct {
 	TermDurable                    *bool    `json:"term:durable,omitempty"`
 	TermShowSplitButtons           bool     `json:"term:showsplitbuttons,omitempty"`
 	TermTrimTrailingWhitespace     *bool    `json:"term:trimtrailingwhitespace,omitempty"`
+	TermAutoLog                    *bool    `json:"term:autolog,omitempty"`
+	TermAutoLogPath                string   `json:"term:autologpath,omitempty"`
+	TermAutoLogRaw                 *bool    `json:"term:autolograw,omitempty"`
 
 	EditorMinimapEnabled      bool    `json:"editor:minimapenabled,omitempty"`
 	EditorStickyScrollEnabled bool    `json:"editor:stickyscrollenabled,omitempty"`
@@ -182,91 +166,6 @@ type SettingsType struct {
 	TsunamiSdkReplacePath string `json:"tsunami:sdkreplacepath,omitempty"`
 	TsunamiSdkVersion     string `json:"tsunami:sdkversion,omitempty"`
 	TsunamiGoPath         string `json:"tsunami:gopath,omitempty"`
-}
-
-func (s *SettingsType) GetAiSettings() *AiSettingsType {
-	return &AiSettingsType{
-		AiClear:         s.AiClear,
-		AiPreset:        s.AiPreset,
-		AiApiType:       s.AiApiType,
-		AiBaseURL:       s.AiBaseURL,
-		AiApiToken:      s.AiApiToken,
-		AiName:          s.AiName,
-		AiModel:         s.AiModel,
-		AiOrgID:         s.AiOrgID,
-		AIApiVersion:    s.AIApiVersion,
-		AiMaxTokens:     s.AiMaxTokens,
-		AiTimeoutMs:     s.AiTimeoutMs,
-		AiProxyUrl:      s.AiProxyUrl,
-		AiFontSize:      s.AiFontSize,
-		AiFixedFontSize: s.AiFixedFontSize,
-	}
-}
-
-func MergeAiSettings(settings ...*AiSettingsType) *AiSettingsType {
-	result := &AiSettingsType{}
-
-	for _, s := range settings {
-		if s == nil {
-			continue
-		}
-
-		// If this setting has AiClear=true, replace result with this entire setting
-		if s.AiClear {
-			result = s
-			result.AiClear = false
-			continue
-		}
-
-		// Merge non-empty values
-		if s.AiPreset != "" {
-			result.AiPreset = s.AiPreset
-		}
-		if s.AiApiType != "" {
-			result.AiApiType = s.AiApiType
-		}
-		if s.AiBaseURL != "" {
-			result.AiBaseURL = s.AiBaseURL
-		}
-		if s.AiApiToken != "" {
-			result.AiApiToken = s.AiApiToken
-		}
-		if s.AiName != "" {
-			result.AiName = s.AiName
-		}
-		if s.AiModel != "" {
-			result.AiModel = s.AiModel
-		}
-		if s.AiOrgID != "" {
-			result.AiOrgID = s.AiOrgID
-		}
-		if s.AIApiVersion != "" {
-			result.AIApiVersion = s.AIApiVersion
-		}
-		if s.AiProxyUrl != "" {
-			result.AiProxyUrl = s.AiProxyUrl
-		}
-		if s.AiMaxTokens != 0 {
-			result.AiMaxTokens = s.AiMaxTokens
-		}
-		if s.AiTimeoutMs != 0 {
-			result.AiTimeoutMs = s.AiTimeoutMs
-		}
-		if s.AiFontSize != 0 {
-			result.AiFontSize = s.AiFontSize
-		}
-		if s.AiFixedFontSize != 0 {
-			result.AiFixedFontSize = s.AiFixedFontSize
-		}
-		if s.DisplayName != "" {
-			result.DisplayName = s.DisplayName
-		}
-		if s.DisplayOrder != 0 {
-			result.DisplayOrder = s.DisplayOrder
-		}
-	}
-
-	return result
 }
 
 type ConfigError struct {
@@ -370,7 +269,6 @@ type FullConfigType struct {
 	MimeTypes      map[string]MimeTypeConfigType   `json:"mimetypes"`
 	DefaultWidgets map[string]WidgetConfigType     `json:"defaultwidgets"`
 	Widgets        map[string]WidgetConfigType     `json:"widgets"`
-	Presets        map[string]waveobj.MetaMapType  `json:"presets"`
 	Backgrounds    map[string]BackgroundConfigType `json:"backgrounds"`
 	TermThemes     map[string]TermThemeType        `json:"termthemes"`
 	Connections    map[string]ConnKeywords         `json:"connections"`
@@ -954,17 +852,6 @@ func (fc *FullConfigType) CountCustomWidgets() int {
 	return count
 }
 
-// CountCustomAIPresets returns the number of custom AI presets the user has defined.
-// Custom AI presets are identified as presets that start with "ai@" but aren't "ai@global" or "ai@wave".
-func (fc *FullConfigType) CountCustomAIPresets() int {
-	count := 0
-	for presetID := range fc.Presets {
-		if strings.HasPrefix(presetID, "ai@") && presetID != "ai@global" && presetID != "ai@wave" {
-			count++
-		}
-	}
-	return count
-}
 
 // CountCustomAIModes returns the number of custom AI modes the user has defined.
 // Custom AI modes are identified as modes that don't start with "waveai@".

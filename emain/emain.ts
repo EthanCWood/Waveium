@@ -62,6 +62,12 @@ const electronApp = electron.app;
 
 let confirmQuit = true;
 
+// Dev convenience: expose the Chrome DevTools Protocol so the renderer can be inspected /
+// driven by scripts (WAVETERM_REMOTE_DEBUG_PORT=9222 npm run dev). No-op when unset.
+if (process.env.WAVETERM_REMOTE_DEBUG_PORT) {
+    electronApp.commandLine.appendSwitch("remote-debugging-port", process.env.WAVETERM_REMOTE_DEBUG_PORT);
+}
+
 const waveDataDir = getWaveDataDir();
 const waveConfigDir = getWaveConfigDir();
 

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { BlockNodeModel } from "@/app/block/blocktypes";
+import { t } from "@/app/i18n/i18n-store";
 import { globalStore } from "@/app/store/jotaiStore";
 import type { TabModel } from "@/app/store/tab-model";
 import { makeORef } from "@/app/store/wos";
@@ -21,7 +22,6 @@ export type ConfigFile = {
     name: string;
     path: string;
     language?: string;
-    deprecated?: boolean;
     description?: string;
     docsUrl?: string;
     validator?: ConfigValidator;
@@ -58,14 +58,14 @@ function validateWaveAiJson(parsed: any): ValidationResult {
 function makeConfigFiles(isWindows: boolean): ConfigFile[] {
     return [
         {
-            name: "General",
+            name: t("settings.file.general"),
             path: "settings.json",
             language: "json",
             docsUrl: "https://docs.waveterm.dev/config",
             hasJsonView: true,
         },
         {
-            name: "Connections",
+            name: t("settings.file.connections"),
             path: "connections.json",
             language: "json",
             docsUrl: "https://docs.waveterm.dev/connections",
@@ -73,31 +73,31 @@ function makeConfigFiles(isWindows: boolean): ConfigFile[] {
             hasJsonView: true,
         },
         {
-            name: "Sidebar Widgets",
+            name: t("settings.file.widgets"),
             path: "widgets.json",
             language: "json",
             docsUrl: "https://docs.waveterm.dev/customwidgets",
             hasJsonView: true,
         },
         {
-            name: "Wave AI Modes",
+            name: t("settings.file.waveai"),
             path: "waveai.json",
             language: "json",
-            description: "Local models and BYOK",
+            description: t("settings.waveAiModesDescription"),
             docsUrl: "https://docs.waveterm.dev/waveai-modes",
             validator: validateWaveAiJson,
             hasJsonView: true,
             // visualComponent: WaveAIVisualContent,
         },
         {
-            name: "Tab Backgrounds",
+            name: t("settings.file.backgrounds"),
             path: "backgrounds.json",
             language: "json",
             docsUrl: "https://docs.waveterm.dev/tab-backgrounds",
             hasJsonView: true,
         },
         {
-            name: "Secrets",
+            name: t("settings.file.secrets"),
             path: "secrets",
             isSecrets: true,
             hasJsonView: false,
@@ -105,25 +105,6 @@ function makeConfigFiles(isWindows: boolean): ConfigFile[] {
         },
     ];
 }
-
-const deprecatedConfigFiles: ConfigFile[] = [
-    {
-        name: "Presets",
-        path: "presets.json",
-        language: "json",
-        deprecated: true,
-        hasJsonView: true,
-    },
-    {
-        name: "AI Presets",
-        path: "presets/ai.json",
-        language: "json",
-        deprecated: true,
-        docsUrl: "https://docs.waveterm.dev/ai-presets",
-        validator: validateAiJson,
-        hasJsonView: true,
-    },
-];
 
 export class WaveConfigViewModel implements ViewModel {
     blockId: string;
@@ -145,7 +126,6 @@ export class WaveConfigViewModel implements ViewModel {
     errorMessageAtom: PrimitiveAtom<string>;
     validationErrorAtom: PrimitiveAtom<string>;
     isMenuOpenAtom: PrimitiveAtom<boolean>;
-    presetsJsonExistsAtom: PrimitiveAtom<boolean>;
     activeTabAtom: PrimitiveAtom<"visual" | "json">;
     configErrorFilesAtom: Atom<Set<string>>;
     configDir: string;
@@ -180,7 +160,6 @@ export class WaveConfigViewModel implements ViewModel {
         this.errorMessageAtom = atom(null) as PrimitiveAtom<string>;
         this.validationErrorAtom = atom(null) as PrimitiveAtom<string>;
         this.isMenuOpenAtom = atom(false);
-        this.presetsJsonExistsAtom = atom(false);
         this.activeTabAtom = atom<"visual" | "json">("visual");
         this.configErrorFilesAtom = atom((get) => {
             const fullConfig = get(this.env.atoms.fullConfigAtom);
@@ -201,22 +180,7 @@ export class WaveConfigViewModel implements ViewModel {
         this.newSecretValueAtom = atom<string>("");
         this.storageBackendErrorAtom = atom<string | null>(null) as PrimitiveAtom<string | null>;
 
-        this.checkPresetsJsonExists();
         this.initialize();
-    }
-
-    async checkPresetsJsonExists() {
-        try {
-            const fullPath = `${this.configDir}/presets.json`;
-            const fileInfo = await this.env.rpc.FileInfoCommand(TabRpcClient, {
-                info: { path: fullPath },
-            });
-            if (!fileInfo.notfound) {
-                globalStore.set(this.presetsJsonExistsAtom, true);
-            }
-        } catch {
-            // File doesn't exist
-        }
     }
 
     initialize() {
@@ -225,14 +189,10 @@ export class WaveConfigViewModel implements ViewModel {
             const metaFileAtom = this.env.getBlockMetaKeyAtom(this.blockId, "file");
             const savedFilePath = globalStore.get(metaFileAtom);
             const configFiles = this.getConfigFiles();
-            const deprecatedConfigFiles = this.getDeprecatedConfigFiles();
 
             let fileToLoad: ConfigFile | null = null;
             if (savedFilePath) {
-                fileToLoad =
-                    configFiles.find((f) => f.path === savedFilePath) ||
-                    deprecatedConfigFiles.find((f) => f.path === savedFilePath) ||
-                    null;
+                fileToLoad = configFiles.find((f) => f.path === savedFilePath) || null;
             }
 
             if (!fileToLoad) {
@@ -247,16 +207,6 @@ export class WaveConfigViewModel implements ViewModel {
 
     getConfigFiles(): ConfigFile[] {
         return makeConfigFiles(this.env.isWindows());
-    }
-
-    getDeprecatedConfigFiles(): ConfigFile[] {
-        const presetsJsonExists = globalStore.get(this.presetsJsonExistsAtom);
-        return deprecatedConfigFiles.filter((f) => {
-            if (f.path === "presets.json") {
-                return presetsJsonExists;
-            }
-            return true;
-        });
     }
 
     hasChanges(): boolean {

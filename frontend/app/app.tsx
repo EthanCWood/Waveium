@@ -1,6 +1,8 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { I18nProvider } from "@/app/i18n/i18n";
+import { t } from "@/app/i18n/i18n-store";
 import {
     clearBadgesForBlockOnFocus,
     clearBadgesForTabOnFocus,
@@ -49,11 +51,13 @@ const App = ({ onFirstRender }: { onFirstRender: () => void }) => {
     }, []);
     return (
         <Provider store={globalStore}>
-            <WaveEnvContext.Provider value={waveEnvRef.current}>
-                <TabModelContext.Provider value={getTabModelByTabId(tabId)}>
-                    <AppInner />
-                </TabModelContext.Provider>
-            </WaveEnvContext.Provider>
+            <I18nProvider>
+                <WaveEnvContext.Provider value={waveEnvRef.current}>
+                    <TabModelContext.Provider value={getTabModelByTabId(tabId)}>
+                        <AppInner />
+                    </TabModelContext.Provider>
+                </WaveEnvContext.Provider>
+            </I18nProvider>
         </Provider>
     );
 };
@@ -112,18 +116,18 @@ async function handleContextMenu(e: React.MouseEvent<HTMLDivElement>) {
     }
     const menu: ContextMenuItem[] = [];
     if (canCut) {
-        menu.push({ label: "Cut", role: "cut" });
+        menu.push({ label: t("common.cut"), role: "cut" });
     }
     if (canCopy) {
-        menu.push({ label: "Copy", role: "copy" });
+        menu.push({ label: t("common.copy"), role: "copy" });
     }
     if (canPaste) {
-        menu.push({ label: "Paste", role: "paste" });
+        menu.push({ label: t("common.paste"), role: "paste" });
     }
     if (clipboardURL) {
         menu.push({ type: "separator" });
         menu.push({
-            label: "Open Clipboard URL (" + clipboardURL.hostname + ")",
+            label: t("contextMenu.openClipboardUrl", { host: clipboardURL.hostname }),
             click: () => {
                 createBlock({
                     meta: {
@@ -364,7 +368,7 @@ const AppInner = () => {
         return (
             <div className="flex flex-col w-full h-full">
                 <AppBackground />
-                <CenteredDiv>invalid configuration, client or window was not loaded</CenteredDiv>
+                <CenteredDiv>{t("app.invalidInit")}</CenteredDiv>
             </div>
         );
     }

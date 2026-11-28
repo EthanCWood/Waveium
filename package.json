@@ -140,5 +140,17 @@
     "workspaces": [
         "docs",
         "tsunami/frontend"
-    ]
+    ],
+    "allowScripts": {
+        "sharp@0.34.5": true,
+        "sharp@0.32.6": true,
+        "@parcel/watcher@2.5.1": true,
+        "core-js@3.45.1": true,
+        "core-js-pure@3.47.0": true,
+        "@swc/core@1.15.11": true,
+        "electron@41.1.0": true,
+        "electron-winstaller@5.4.0": true,
+        "esbuild@0.25.12": true,
+        "esbuild@0.28.1": true
+    }
 }

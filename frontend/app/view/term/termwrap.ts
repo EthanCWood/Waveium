@@ -37,6 +37,7 @@ import {
     type ShellIntegrationStatus,
 } from "./osc-handlers";
 import { makeTermLinkHandlers } from "./term-links";
+import { TermLogger } from "./termlogger";
 import {
     bufferLinesToText,
     createTempFileFromBlob,
@@ -106,6 +107,8 @@ export class TermWrap {
     nodeModel: BlockNodeModel; // this can be null
     hoveredLinkUri: string | null = null;
     onLinkHover?: (uri: string | null, mouseX: number, mouseY: number, showUrl: boolean) => void;
+    /** auto output logging (term:autolog), null when disabled */
+    termLogger: TermLogger | null = null;
 
     // Paste deduplication
     // xterm.js paste() method triggers onData event, which can cause duplicate sends
@@ -133,6 +136,13 @@ export class TermWrap {
         this.loaded = false;
         this.tabId = tabId;
         this.blockId = blockId;
+        try {
+            this.syncTermLogger();
+            this.watchTermLoggerSettings();
+        } catch (e) {
+            console.log("term autolog: failed to initialize", e?.message ?? e);
+            this.termLogger = null;
+        }
         this.sendDataHandler = waveOptions.sendDataHandler;
         this.nodeModel = waveOptions.nodeModel;
         this.ptyOffset = 0;
@@ -431,7 +441,30 @@ export class TermWrap {
         this.runProcessIdleTimeout();
     }
 
+    /** (Re)creates or tears down the auto logger from the current settings. */
+    private syncTermLogger(): void {
+        this.termLogger?.dispose();
+        this.termLogger = null;
+        this.termLogger = TermLogger.fromSettings(this.blockId);
+    }
+
+    /** Applies `term:autolog*` changes immediately (no need to reopen the block). */
+    private watchTermLoggerSettings(): void {
+        for (const key of ["term:autolog", "term:autologpath", "term:autolograw"] as const) {
+            const unsub = globalStore.sub(getSettingsKeyAtom(key) as any, () => {
+                try {
+                    this.syncTermLogger();
+                } catch (e) {
+                    console.log("term autolog: failed to apply settings change", e?.message ?? e);
+                }
+            });
+            this.toDispose.push({ dispose: unsub });
+        }
+    }
+
     dispose() {
+        this.termLogger?.dispose();
+        this.termLogger = null;
         this.promptMarkers.forEach((marker) => {
             try {
                 marker.dispose();
@@ -484,6 +517,16 @@ export class TermWrap {
     }
 
     doTerminalWrite(data: string | Uint8Array, setPtyOffset?: number): Promise<void> {
+        // auto logging (term:autolog): only live output, never the restore/replay writes.
+        // "loaded" is false while the initial cache/scrollback is being replayed, so restored
+        // history is not logged again on reload.
+        if (this.loaded && setPtyOffset == null && this.termLogger != null) {
+            if (data instanceof Uint8Array) {
+                this.termLogger.appendLiveBytes(data);
+            } else if (typeof data === "string") {
+                this.termLogger.appendText(data);
+            }
+        }
         if (isDev() && this.loaded) {
             const dataStr = data instanceof Uint8Array ? new TextDecoder().decode(data) : data;
             this.recentWrites.push({ idx: this.recentWritesCounter++, ts: Date.now(), data: dataStr });
@@ -568,7 +611,15 @@ export class TermWrap {
                 "->",
                 `${this.terminal.rows}x${this.terminal.cols}`
             );
-            RpcApi.ControllerInputCommand(TabRpcClient, { blockid: this.blockId, termsize: termSize });
+            // The controller may not be registered yet (block just mounted, or the controller is
+            // restarting). The size is re-sent on the next resize / controller resync, so a
+            // "no controller found" rejection here is expected and must not surface as an
+            // unhandled promise rejection in the console.
+            RpcApi.ControllerInputCommand(TabRpcClient, { blockid: this.blockId, termsize: termSize }).catch(
+                (e) => {
+                    dlog("controller input (resize) failed", this.blockId, e?.message ?? e);
+                }
+            );
         }
         dlog("resize", `${this.terminal.rows}x${this.terminal.cols}`, `${oldRows}x${oldCols}`, this.hasResized);
         if (!this.hasResized) {

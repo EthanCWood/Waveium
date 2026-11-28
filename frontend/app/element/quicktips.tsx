@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { MagnifyIcon } from "@/app/element/magnify";
+import { t } from "@/app/i18n/i18n-store";
 import { PLATFORM, PlatformMacOS } from "@/util/platformutil";
 import { cn } from "@/util/util";
 
@@ -64,7 +65,7 @@ const KeyBinding = ({ keyDecl }: { keyDecl: string }) => {
                 continue;
             }
             if (part == "Digit") {
-                elems.push(<KeyCap key={`${chordIdx}-digit`}>Number (1-9)</KeyCap>);
+                elems.push(<KeyCap key={`${chordIdx}-digit`}>{t("common.numberKey")}</KeyCap>);
                 continue;
             }
             if (part == "[" || part == "]") {
@@ -262,7 +263,7 @@ const QuickTips = () => {
                             <i className="fa-solid fa-sharp fa-cog fa-fw" />
                         </IconBox>
                         <span>
-                            <b>Web View</b> - Click the gear in the web view to set your homepage
+                            <b>{t("view.web")}</b> - Click the gear in the web view to set your homepage
                         </span>
                     </div>
                     <div className="flex items-center gap-3 p-2 rounded-md hover:bg-white/5 transition-colors">
@@ -270,7 +271,7 @@ const QuickTips = () => {
                             <i className="fa-solid fa-sharp fa-cog fa-fw" />
                         </IconBox>
                         <span>
-                            <b>Terminal</b> - Click the gear in the terminal to set your terminal theme and font size
+                            <b>{t("view.terminal")}</b> - Click the gear in the terminal to set your terminal theme and font size
                         </span>
                     </div>
                 </div>

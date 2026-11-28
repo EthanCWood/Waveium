@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { SecretNameRegex, type WaveConfigViewModel } from "@/app/view/waveconfig/waveconfig-model";
+import { t } from "@/app/i18n/i18n-store";
 import { cn } from "@/util/util";
 import { useAtomValue, useSetAtom } from "jotai";
 import { memo, useMemo } from "react";
@@ -164,7 +165,7 @@ const AddSecretForm = memo(
                         className="px-3 py-2 bg-zinc-800 border border-zinc-600 rounded focus:outline-none focus:border-accent-500 font-mono text-sm"
                         value={newSecretValue}
                         onChange={(e) => onValueChange(e.target.value)}
-                        placeholder="Enter secret value..."
+                        placeholder={t("secrets.placeholder")}
                         disabled={isLoading}
                         rows={4}
                     />
@@ -245,8 +246,7 @@ const SecretDetailView = memo(({ model }: SecretDetailViewProps) => {
                         The current secret value is not shown by default for security purposes.{" "}
                         {isLoading ? (
                             <span className="text-zinc-500">
-                                <i className="fa-sharp fa-solid fa-spinner fa-spin" /> Loading...
-                            </span>
+                                <i className="fa-sharp fa-solid fa-spinner fa-spin" />{t("common.loadingDots")}</span>
                         ) : (
                             <button
                                 className="text-accent-500 underline hover:text-accent-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
@@ -264,7 +264,7 @@ const SecretDetailView = memo(({ model }: SecretDetailViewProps) => {
                     className="px-4 py-2 bg-red-600 hover:bg-red-500 rounded cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                     onClick={() => model.deleteSecret()}
                     disabled={isLoading}
-                    title="Delete this secret"
+                    title={t("ui.deleteSecret")}
                 >
                     {isLoading ? (
                         <>

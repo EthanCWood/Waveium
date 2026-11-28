@@ -7,10 +7,12 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/wavetermdev/waveterm/pkg/waveobj"
+	"github.com/wavetermdev/waveterm/pkg/wconfig"
 	"github.com/wavetermdev/waveterm/pkg/wstore"
 )
 
@@ -60,7 +62,32 @@ func GetStarterLayout() PortableLayout {
 	}
 }
 
+// GetNewTabLayout returns the initial layout for a new tab.
+//
+// `app:defaultnewblock` controls it:
+//   - "blank"    -> empty tab (a blank page; no block is created)
+//   - "launcher" -> the launcher widget (widget picker)
+//   - anything else (default "term") -> a terminal block
 func GetNewTabLayout() PortableLayout {
+	defaultNewBlock := "term"
+	if watcher := wconfig.GetWatcher(); watcher != nil {
+		if val := strings.TrimSpace(watcher.GetFullConfig().Settings.AppDefaultNewBlock); val != "" {
+			defaultNewBlock = strings.ToLower(val)
+		}
+	}
+	switch defaultNewBlock {
+	case "blank", "none", "empty":
+		// a blank page: the tab starts with no blocks at all
+		return PortableLayout{}
+	case "launcher":
+		return PortableLayout{
+			{IndexArr: []int{0}, BlockDef: &waveobj.BlockDef{
+				Meta: waveobj.MetaMapType{
+					waveobj.MetaKey_View: "launcher",
+				},
+			}, Focused: true},
+		}
+	}
 	return PortableLayout{
 		{IndexArr: []int{0}, BlockDef: &waveobj.BlockDef{
 			Meta: waveobj.MetaMapType{
@@ -70,7 +97,6 @@ func GetNewTabLayout() PortableLayout {
 		}, Focused: true},
 	}
 }
-
 func GetLayoutIdForTab(ctx context.Context, tabId string) (string, error) {
 	tabObj, err := wstore.DBGet[*waveobj.Tab](ctx, tabId)
 	if err != nil {

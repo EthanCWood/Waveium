@@ -164,6 +164,11 @@ export default defineConfig({
                     "**/emain/**",
                     "**/*.txt",
                     "**/*.log",
+                    // test run artifacts (vitest writes .<name>.tmpdir next to the test file,
+                    // and watching it can crash the dev server with EBUSY on Windows)
+                    "**/*.test.ts",
+                    "**/*.test.tsx",
+                    "**/.*.tmpdir/**",
                 ],
             },
         },

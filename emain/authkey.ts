@@ -6,7 +6,12 @@ import { getWebServerEndpoint, getWSServerEndpoint } from "../frontend/util/endp
 
 const AuthKeyHeader = "X-AuthKey";
 export const WaveAuthKeyEnv = "WAVETERM_AUTH_KEY";
-export const AuthKey = crypto.randomUUID();
+// A fixed key can be supplied for development / automation (matches pkg/authkey on the Go side,
+// which already reads WAVETERM_AUTH_KEY). Without it a random per-session key is used.
+export const AuthKey =
+    process.env[WaveAuthKeyEnv] && process.env[WaveAuthKeyEnv].length > 0
+        ? process.env[WaveAuthKeyEnv]
+        : crypto.randomUUID();
 
 ipcMain.on("get-auth-key", (event) => {
     event.returnValue = AuthKey;

@@ -1,6 +1,7 @@
 // Copyright 2026, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { useI18n } from "@/app/i18n/i18n";
 import { Tooltip } from "@/element/tooltip";
 import { WaveEnv, WaveEnvSubset, useWaveEnv } from "@/app/waveenv/waveenv";
 import { useAtomValue } from "jotai";
@@ -15,14 +16,14 @@ type UpdateBannerEnv = WaveEnvSubset<{
     };
 }>;
 
-function getUpdateStatusMessage(status: string): string {
+function getUpdateStatusMessage(t: (key: any) => string, status: string): string {
     switch (status) {
         case "ready":
-            return "Update";
+            return t("update.status.ready");
         case "downloading":
-            return "Downloading";
+            return t("update.status.downloading");
         case "installing":
-            return "Installing";
+            return t("update.status.installing");
         default:
             return null;
     }
@@ -31,7 +32,8 @@ function getUpdateStatusMessage(status: string): string {
 const UpdateStatusBannerComponent = () => {
     const env = useWaveEnv<UpdateBannerEnv>();
     const appUpdateStatus = useAtomValue(env.atoms.updaterStatusAtom);
-    const updateStatusMessage = getUpdateStatusMessage(appUpdateStatus);
+    const { t } = useI18n();
+    const updateStatusMessage = getUpdateStatusMessage(t, appUpdateStatus);
 
     const onClick = useCallback(() => {
         env.electron.installAppUpdate();
@@ -42,7 +44,7 @@ const UpdateStatusBannerComponent = () => {
     }
 
     const isReady = appUpdateStatus === "ready";
-    const tooltipContent = isReady ? "Click to Install Update" : updateStatusMessage;
+    const tooltipContent = isReady ? t("update.tooltip.install") : updateStatusMessage;
 
     return (
         <Tooltip

@@ -1,6 +1,7 @@
 // Copyright 2025, Command Line Inc.
 // SPDX-License-Identifier: Apache-2.0
 
+import { ForkDisableWaveCloudAI } from "@/util/forkflags";
 import { sortByDisplayOrder } from "@/util/util";
 
 const TextFileLimit = 200 * 1024; // 200KB
@@ -537,6 +538,15 @@ export const createImagePreview = async (file: File): Promise<string | null> => 
  * Filter and organize AI mode configs into Wave and custom provider groups
  * Returns organized configs that should be displayed based on settings and premium status
  */
+/**
+ * A mode is "cloud" when it would route through the Wave cloud service. Custom modes often use
+ * the same `waveai@` name prefix as the built-in cloud modes, so classification must look at
+ * the config itself, never at the key.
+ */
+export function isCloudAIModeConfig(config: AIModeConfigType | null | undefined): boolean {
+    return config != null && (config["ai:provider"] === "wave" || config["waveai:cloud"] === true);
+}
+
 export interface FilteredAIModeConfigs {
     waveProviderConfigs: Array<{ mode: string } & AIModeConfigType>;
     otherProviderConfigs: Array<{ mode: string } & AIModeConfigType>;
@@ -560,8 +570,17 @@ export const getFilteredAIModeConfigs = (
         .filter((config) => config["ai:provider"] !== "wave")
         .sort(sortByDisplayOrder);
 
+    if (ForkDisableWaveCloudAI) {
+        // BYOK-only build: the Wave cloud provider does not exist here
+        return {
+            waveProviderConfigs: [],
+            otherProviderConfigs,
+            shouldShowCloudModes: false,
+        };
+    }
+
     const hasCustomModels = otherProviderConfigs.length > 0;
-    const isCurrentModeCloud = currentMode?.startsWith("waveai@") ?? false;
+    const isCurrentModeCloud = currentMode != null && isCloudAIModeConfig(aiModeConfigs[currentMode]);
     const shouldShowCloudModes = showCloudModes || !hasCustomModels || isCurrentModeCloud;
 
     const waveProviderConfigs = shouldShowCloudModes

@@ -3,6 +3,7 @@
 
 import logoUrl from "@/app/asset/logo.svg?url";
 import type { BlockNodeModel } from "@/app/block/blocktypes";
+import { t } from "@/app/i18n/i18n-store";
 import { atoms, globalStore, replaceBlock } from "@/app/store/global";
 import type { TabModel } from "@/app/store/tab-model";
 import { checkKeyPressed, keydownWrapper } from "@/util/keyutil";
@@ -10,6 +11,7 @@ import { isBlank, makeIconClass } from "@/util/util";
 import clsx from "clsx";
 import { atom, useAtom, useAtomValue } from "jotai";
 import React, { useEffect, useLayoutEffect, useRef } from "react";
+import { localizeWidgetLabel } from "@/app/workspace/widgetlabels";
 
 function sortByDisplayOrder(wmap: { [key: string]: WidgetConfigType } | null | undefined): WidgetConfigType[] {
     if (!wmap) return [];
@@ -219,7 +221,7 @@ function LauncherView({ blockId, model }: ViewComponentProps<LauncherViewModel>)
                 onKeyDown={keydownWrapper(model.keyDownHandler.bind(model))}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="sr-only dummy"
-                aria-label="Search widgets"
+                aria-label={t("launcher.searchPlaceholder")}
             />
 
             {/* Logo */}
@@ -240,7 +242,7 @@ function LauncherView({ blockId, model }: ViewComponentProps<LauncherViewModel>)
                     <div
                         key={index}
                         onClick={() => model.handleWidgetSelect(widget)}
-                        title={widget.description || widget.label}
+                        title={widget.description || localizeWidgetLabel(widget.label)}
                         className={clsx(
                             "flex flex-col items-center justify-center cursor-pointer rounded-md p-2 text-center",
                             "transition-colors duration-150",
@@ -262,7 +264,7 @@ function LauncherView({ blockId, model }: ViewComponentProps<LauncherViewModel>)
                         </div>
                         {gridLayout.showLabel && !isBlank(widget.label) && (
                             <div className="mt-1 w-full text-[11px] leading-4 overflow-hidden text-ellipsis whitespace-nowrap">
-                                {widget.label}
+                                {localizeWidgetLabel(widget.label)}
                             </div>
                         )}
                     </div>
@@ -272,7 +274,7 @@ function LauncherView({ blockId, model }: ViewComponentProps<LauncherViewModel>)
             {/* Search instructions */}
             <div className="mt-4 text-secondary text-xs">
                 {filteredWidgets.length === 0 ? (
-                    <span>No widgets found. Press Escape to clear search.</span>
+                    <span>{t("launcher.noResults")}</span>
                 ) : (
                     <span>
                         {searchTerm == "" ? "Type to Filter" : "Searching " + '"' + searchTerm + '"'}, Enter to Launch,

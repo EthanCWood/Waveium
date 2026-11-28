@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { Button } from "@/app/element/button";
+import { t } from "@/app/i18n/i18n-store";
 import {
     MetaKeyAtomFnType,
     WaveEnv,
@@ -59,19 +60,19 @@ export function blockViewToName(view: string): string {
         return "Preview";
     }
     if (view == "web") {
-        return "Web";
+        return t("block.view.web");
     }
     if (view == "waveai") {
         return "WaveAI";
     }
     if (view == "help") {
-        return "Help";
+        return t("block.view.help");
     }
     if (view == "tips") {
-        return "Tips";
+        return t("block.view.tips");
     }
     if (view == "processviewer") {
-        return "Processes";
+        return t("process.title");
     }
     return view;
 }
@@ -215,7 +216,7 @@ export const OptMagnifyButton = React.memo(
         const magnifyDecl: IconButtonDecl = {
             elemtype: "iconbutton",
             icon: <MagnifyIcon enabled={magnified} />,
-            title: magnified ? "Minimize" : "Magnify",
+            title: magnified ? t("block.title.minimize") : t("block.title.magnify"),
             click: toggleMagnify,
             disabled,
         };

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import Logo from "@/app/asset/logo.svg";
+import { useI18n } from "@/app/i18n/i18n";
 import { OnboardingGradientBg } from "@/app/onboarding/onboarding-common";
 import { atoms } from "@/app/store/global";
 import { modalsModel } from "@/app/store/modalmodel";
@@ -21,6 +22,7 @@ interface AboutModalVProps {
 
 const AboutModalV = ({ versionString, updaterChannel, onClose }: AboutModalVProps) => {
     const currentDate = new Date();
+    const { t } = useI18n();
 
     return (
         <Modal className="pt-[34px] pb-[34px] overflow-hidden w-[450px]" onClose={onClose}>
@@ -30,15 +32,15 @@ const AboutModalV = ({ versionString, updaterChannel, onClose }: AboutModalVProp
                     <Logo />
                     <div className="text-[25px]">Wave Terminal</div>
                     <div className="leading-5">
-                        Open-Source AI-Integrated Terminal
+                        {t("about.description")}
                         <br />
-                        Built for Seamless Workflows
+                        {t("about.description2")}
                     </div>
                 </div>
                 <div className="items-center gap-4 self-stretch w-full text-center">
-                    Client Version {versionString}
+                    {t("about.clientVersion", { version: versionString })}
                     <br />
-                    Update Channel: {updaterChannel}
+                    {t("about.updateChannel", { channel: updaterChannel })}
                 </div>
                 <div className="grid grid-cols-2 gap-[10px] self-stretch w-full">
                     <a
@@ -47,7 +49,7 @@ const AboutModalV = ({ versionString, updaterChannel, onClose }: AboutModalVProp
                         rel="noopener"
                         className="inline-flex items-center justify-center px-4 py-2 rounded border border-border hover:bg-hoverbg transition-colors duration-200"
                     >
-                        <i className="fa-brands fa-github mr-2"></i>GitHub
+                        <i className="fa-brands fa-github mr-2"></i>{t("about.github")}
                     </a>
                     <a
                         href="https://www.waveterm.dev/?ref=about"
@@ -55,7 +57,7 @@ const AboutModalV = ({ versionString, updaterChannel, onClose }: AboutModalVProp
                         rel="noopener"
                         className="inline-flex items-center justify-center px-4 py-2 rounded border border-border hover:bg-hoverbg transition-colors duration-200"
                     >
-                        <i className="fa-sharp fa-light fa-globe mr-2"></i>Website
+                        <i className="fa-sharp fa-light fa-globe mr-2"></i>{t("about.website")}
                     </a>
                     <a
                         href="https://github.com/wavetermdev/waveterm/blob/main/ACKNOWLEDGEMENTS.md"
@@ -63,7 +65,7 @@ const AboutModalV = ({ versionString, updaterChannel, onClose }: AboutModalVProp
                         rel="noopener"
                         className="inline-flex items-center justify-center px-4 py-2 rounded border border-border hover:bg-hoverbg transition-colors duration-200"
                     >
-                        <i className="fa-sharp fa-light fa-book mr-2"></i>Open Source
+                        <i className="fa-sharp fa-light fa-book mr-2"></i>{t("about.openSource")}
                     </a>
                     <a
                         href="https://github.com/sponsors/wavetermdev"
@@ -71,11 +73,11 @@ const AboutModalV = ({ versionString, updaterChannel, onClose }: AboutModalVProp
                         rel="noopener"
                         className="inline-flex items-center justify-center px-4 py-2 rounded border border-border hover:bg-hoverbg transition-colors duration-200"
                     >
-                        <i className="fa-sharp fa-light fa-heart mr-2"></i>Sponsor
+                        <i className="fa-sharp fa-light fa-heart mr-2"></i>{t("about.sponsor")}
                     </a>
                 </div>
                 <div className="items-center gap-4 self-stretch w-full text-center">
-                    &copy; {currentDate.getFullYear()} Command Line Inc.
+                    {t("about.copyright", { year: currentDate.getFullYear() })}
                 </div>
             </div>
         </Modal>

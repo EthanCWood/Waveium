@@ -50,6 +50,15 @@ const WebShareUpdateUrl = "/auth/web-share-update"
 const PingUrl = "/ping"
 
 func CacheAndRemoveEnvVars() error {
+	if wavebase.ForkDisableTelemetry {
+		// fork build: telemetry is disabled, the cloud endpoints are never contacted and the
+		// "endpoint must be set" check is skipped (dev runs no longer need WCLOUD_ENDPOINT)
+		WCloudEndpoint_VarCache = ""
+		WCloudPingEndpoint_VarCache = ""
+		os.Unsetenv(WCloudEndpointVarName)
+		os.Unsetenv(WCloudPingEndpointVarName)
+		return nil
+	}
 	WCloudEndpoint_VarCache = os.Getenv(WCloudEndpointVarName)
 	err := checkEndpointVar(WCloudEndpoint_VarCache, "wcloud endpoint", WCloudEndpointVarName)
 	if err != nil {
@@ -202,6 +211,9 @@ func sendTEvents(clientId string) (int, error) {
 }
 
 func SendAllTelemetry(clientId string) error {
+	if wavebase.ForkDisableTelemetry {
+		return nil
+	}
 	ctx, cancelFn := context.WithTimeout(context.Background(), 2*time.Second)
 	defer cancelFn()
 	if err := telemetry.CleanOldTEvents(ctx); err != nil {
@@ -255,6 +267,9 @@ func sendTelemetry(clientId string) error {
 }
 
 func SendNoTelemetryUpdate(ctx context.Context, clientId string, noTelemetryVal bool) error {
+	if wavebase.ForkDisableTelemetry {
+		return nil
+	}
 	req, err := makeAnonPostReq(ctx, NoTelemetryUrl, NoTelemetryInputType{ClientId: clientId, Value: noTelemetryVal})
 	if err != nil {
 		return err
@@ -299,6 +314,9 @@ type PingInputType struct {
 }
 
 func SendDiagnosticPing(ctx context.Context, clientId string, usageTelemetry bool) error {
+	if wavebase.ForkDisableTelemetry {
+		return nil
+	}
 	endpoint := GetPingEndpoint()
 	if endpoint == "" {
 		return nil

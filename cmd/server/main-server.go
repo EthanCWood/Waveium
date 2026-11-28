@@ -155,6 +155,9 @@ func diagnosticLoop() {
 }
 
 func sendDiagnosticPing() bool {
+	if wavebase.ForkDisableTelemetry {
+		return false
+	}
 	ctx, cancelFn := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancelFn()
 
@@ -215,6 +218,9 @@ func panicTelemetryHandler(panicName string) {
 }
 
 func sendTelemetryWrapper() {
+	if wavebase.ForkDisableTelemetry {
+		return
+	}
 	defer func() {
 		panichandler.PanicHandler("sendTelemetryWrapper", recover())
 	}()
@@ -244,13 +250,11 @@ func updateTelemetryCounts(lastCounts telemetrydata.TEventProps) telemetrydata.T
 
 	fullConfig := wconfig.GetWatcher().GetFullConfig()
 	customWidgets := fullConfig.CountCustomWidgets()
-	customAIPresets := fullConfig.CountCustomAIPresets()
 	customSettings := wconfig.CountCustomSettings()
 	customAIModes := fullConfig.CountCustomAIModes()
 
 	props.UserSet = &telemetrydata.TEventUserProps{
 		SettingsCustomWidgets:   customWidgets,
-		SettingsCustomAIPresets: customAIPresets,
 		SettingsCustomSettings:  customSettings,
 		SettingsCustomAIModes:   customAIModes,
 	}
@@ -490,12 +494,6 @@ func main() {
 		return
 	}
 
-	// TODO: rather than ensure this dir exists, we should let the editor recursively create parent dirs on save
-	err = wavebase.EnsureWavePresetsDir()
-	if err != nil {
-		log.Printf("error ensuring wave presets dir: %v\n", err)
-		return
-	}
 	err = wavebase.EnsureWaveCachesDir()
 	if err != nil {
 		log.Printf("error ensuring wave caches dir: %v\n", err)

@@ -1264,6 +1264,9 @@ func (ws *WshServer) MakeDraftFromLocalCommand(ctx context.Context, data wshrpc.
 }
 
 func (ws *WshServer) RecordTEventCommand(ctx context.Context, data telemetrydata.TEvent) error {
+	if wavebase.ForkDisableTelemetry {
+		return nil
+	}
 	err := telemetry.RecordTEvent(ctx, &data)
 	if err != nil {
 		log.Printf("error recording telemetry event: %v", err)
@@ -1272,10 +1275,17 @@ func (ws *WshServer) RecordTEventCommand(ctx context.Context, data telemetrydata
 }
 
 func (ws WshServer) SendTelemetryCommand(ctx context.Context) error {
+	if wavebase.ForkDisableTelemetry {
+		return nil
+	}
 	return wcloud.SendAllTelemetry(wstore.GetClientId())
 }
 
 func (ws *WshServer) WaveAIEnableTelemetryCommand(ctx context.Context) error {
+	if wavebase.ForkDisableTelemetry {
+		// fork build: telemetry cannot be enabled, the UI entry point is hidden
+		return nil
+	}
 	// Enable telemetry in config
 	meta := waveobj.MetaMapType{
 		wconfig.ConfigKey_TelemetryEnabled: true,
